@@ -1,0 +1,7 @@
+# What the app saves while it runs: recordings, participants, logs, settings
+data/
+
+# Python environments and caches
+.venv/
+.venv-mac/
+__pycache__/

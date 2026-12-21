@@ -1,0 +1,5 @@
+numpy
+pylsl        # Lab Streaming Layer
+pyxdf        # reads the .xdf recordings
+pyserial     # the Shimmer's Bluetooth port
+pyshimmer    # the Shimmer's protocol

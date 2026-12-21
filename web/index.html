@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LSL Experiment Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside>
+  <h2>Participants</h2>
+  <button id="add" class="primary">+ Add participant</button>
+  <ul id="people"></ul>
+  <div class="side-seq">
+    <label for="sequence">Sequence (1–8)</label>
+    <select id="sequence" aria-label="Sequence (1 to 8)"></select>
+  </div>
+</aside>
+
+<main>
+<header>
+  <h1>LSL Experiment Manager</h1>
+  <span class="chip" id="shimmer">Shimmer</span>
+  <span class="chip" id="recording">Not recording</span>
+  <span class="chip" id="copy">No safety copy</span>
+  <span class="chip bad" id="offline">The app has stopped. Start it again with: python app.py</span>
+</header>
+
+<details class="card" id="seqCard" open>
+  <summary id="seqTitle">Sequence</summary>
+  <div class="seq-summary" id="seqSummary"></div>
+  <div class="seq-grid" id="seqGrid"></div>
+</details>
+
+<details class="card" open>
+  <summary>Baseline</summary>
+  <div class="baseline">
+    <div class="tension">
+      <p>Use the slider to report how tense you feel right now.</p>
+      <p>(0 = no tension &nbsp; 10 = maximum tension)</p>
+      <div class="scale">0 <input id="tension" type="range" min="0" max="10" aria-label="Tension"> 10</div>
+      <p class="answer">Tension <b id="tensionValue"></b></p>
+    </div>
+    <figure>
+      <div class="pick" id="mood" tabindex="0" aria-label="Valence and arousal: click on the grid, or use the arrow keys">
+        <img src="img/valence_arousal.png" alt="Valence from unpleasant (-5) to pleasant (5), arousal from calm (-5) to excited (5).">
+        <i></i>
+      </div>
+      <figcaption>Valence <b id="valenceValue"></b> &nbsp; Arousal <b id="arousalValue"></b></figcaption>
+    </figure>
+    <div class="form">
+      <label for="notes">Notes</label>
+      <textarea id="notes"></textarea>
+      <div><button id="save" class="primary">Save baseline</button> <span id="saved"></span></div>
+    </div>
+  </div>
+</details>
+
+<details class="card" id="castCard" open>
+  <summary>VR Casting</summary>
+  <div class="cast-bar">
+    <button id="castBtn" class="primary">Cast Quest</button>
+    <select id="castEye" aria-label="Quest eye crop">
+      <option value="left">Left eye</option>
+      <option value="right">Right eye</option>
+      <option value="both">Both eyes</option>
+    </select>
+    <input id="castIp" size="16" placeholder="Quest IP (optional)" aria-label="Quest IP address">
+    <button id="castWifi" title="Plug Quest in via USB once to switch it to Wi-Fi ADB">Enable Wi-Fi</button>
+    <button id="castShare" title="Embed a scrcpy window, Horizon Cast tab, or screen here">Share window / tab</button>
+    <label class="cast-rec" title="Automatically save cast video to data/videos/ with LSL timestamps"><input id="castRecord" type="checkbox" checked> Record video</label>
+    <button id="castVideos" title="Open the folder where cast videos are saved">Videos folder</button>
+    <button id="castFull" hidden>Fullscreen</button>
+    <span id="castRecBadge" class="cast-rec-badge" hidden>● REC</span>
+    <span id="castStatus"></span>
+  </div>
+  <div class="cast-stage" id="castStage">
+    <img id="castImg" hidden alt="Live VR headset cast">
+    <video id="castVideo" autoplay muted playsinline hidden></video>
+    <p id="castEmpty">No cast active. Press <b>Cast Quest</b> for direct USB/Wi-Fi ADB casting (offline), or <b>Share window / tab</b> to show a <code>scrcpy</code> or Horizon Cast window here. While <b>Record video</b> is checked, video is saved automatically to <code>data/videos/</code>.</p>
+  </div>
+</details>
+
+<section class="card" id="charts">
+  <div class="toolbar">
+    <h2>Signals</h2>
+    <button id="run" class="primary">Start</button>
+    <span class="switch">
+      <button data-source="live">Live</button><button data-source="participant" disabled>Saved</button><button data-source="file" disabled>Recording</button>
+    </span>
+    <span class="switch" id="ranges">
+      <button data-range="all">Whole session</button><button data-range="last">Last 30 s</button>
+    </span>
+    <button id="csvToggle" title="Show or hide per-field CSV import rows for the selected participant">Import CSVs</button>
+    <span id="zero"></span>
+    <span id="csvStatus"></span>
+    <span id="readout"></span>
+  </div>
+  <div id="csvDrawer" class="csv-drawer" hidden>
+    <div class="csv-drawer-head">
+      <span id="csvDrawerTitle">Import exported CSV files</span>
+      <div>
+        <button id="csvBrowseAll" type="button">Choose CSV files…</button>
+        <input id="csvMultiInput" type="file" accept=".csv" multiple hidden>
+        <input id="csvSlotInput" type="file" accept=".csv" hidden>
+      </div>
+    </div>
+    <div id="csvSlots" class="csv-slots"></div>
+  </div>
+  <div id="chartDropBanner" class="chart-drop-banner" hidden></div>
+  <div id="tracks"></div>
+  <div class="track"><div class="head"></div><canvas id="axis"></canvas></div>
+  <p id="empty">No LSL stream found yet. Streams appear here by themselves when their devices are on — or drag exported <code>.csv</code> files here for the selected participant.</p>
+  <p class="hint" id="hint">Drag across a chart to zoom in; double-click to see everything again. Drag a <code>.csv</code> onto any chart row to replace it.</p>
+</section>
+
+<section class="card">
+  <h2>Recordings</h2>
+  <div id="drop">Drop an .xdf file here, or click to choose one
+    <input id="choose" type="file" accept=".xdf" hidden></div>
+  <ul id="list"></ul>
+  <p><span id="job"></span> <button id="folder" hidden>Open the folder</button></p>
+  <div class="settings">
+    <label>LabRecorder saves to <input id="recordings" size="58"></label>
+    <label>Shimmer port <input id="port" size="22" placeholder="found automatically"></label>
+  </div>
+</section>
+</main>
+
+<dialog id="confirmDialog" class="modal">
+  <h3 id="confirmTitle">Remove participant?</h3>
+  <p id="confirmBody"></p>
+  <div class="modal-actions">
+    <button id="confirmCancel" type="button">Cancel</button>
+    <button id="confirmOk" type="button" class="danger">Remove</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
